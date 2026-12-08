@@ -74,3 +74,7 @@ npm install && npm run dev
 - Status: green/blue/yellow/red
 - Charts: Custom SVG, CSS Grid for layouts
 - No emojis in UI
+
+## Code Documentation
+- Always document non-obvious logic changes with comments in the code (filter rules, date handling, data-shape assumptions, workarounds)
+- Explain the *why*; skip comments for obvious changes

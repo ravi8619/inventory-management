@@ -102,5 +102,35 @@ export const api = {
   async getPurchaseOrderByBacklogItem(backlogItemId) {
     const response = await axios.get(`${API_BASE_URL}/purchase-orders/${backlogItemId}`)
     return response.data
+  },
+
+  async getRestockRecommendations(budget, warehouse) {
+    const params = new URLSearchParams({ budget: String(budget) })
+    if (warehouse && warehouse !== 'all') params.append('warehouse', warehouse)
+    const response = await axios.get(`${API_BASE_URL}/restocking/recommendations?${params.toString()}`)
+    return response.data
+  },
+
+  // Returns an array: the server creates one order per warehouse in the request
+  async placeRestockOrder(orderData) {
+    const response = await axios.post(`${API_BASE_URL}/restocking/orders`, orderData)
+    return response.data
+  },
+
+  async getRestockOrders(warehouse) {
+    const params = new URLSearchParams()
+    if (warehouse && warehouse !== 'all') params.append('warehouse', warehouse)
+    const response = await axios.get(`${API_BASE_URL}/restocking/orders?${params.toString()}`)
+    return response.data
+  },
+
+  async getQuarterlyReports() {
+    const response = await axios.get(`${API_BASE_URL}/reports/quarterly`)
+    return response.data
+  },
+
+  async getMonthlyTrends() {
+    const response = await axios.get(`${API_BASE_URL}/reports/monthly-trends`)
+    return response.data
   }
 }

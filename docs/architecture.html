@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Factory Inventory Management System - Architecture</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --panel: #f8fafc;
+    --accent: #3b82f6;
+    --green: #16a34a;
+    --yellow: #ca8a04;
+    --red: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: #ffffff;
+    line-height: 1.55;
+  }
+  header.page-header {
+    background: var(--ink);
+    color: #ffffff;
+    padding: 2.5rem 2rem;
+  }
+  header.page-header h1 { margin: 0 0 0.4rem; font-size: 1.9rem; font-weight: 600; }
+  header.page-header p { margin: 0; color: #cbd5e1; max-width: 60rem; }
+  main { max-width: 68rem; margin: 0 auto; padding: 2rem; }
+  section { margin-bottom: 3rem; }
+  h2 {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0 0 1rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { font-size: 1rem; font-weight: 600; margin: 0 0 0.5rem; }
+  p, li { color: #334155; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.88em;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.05rem 0.35rem;
+  }
+
+  /* Diagram */
+  .diagram {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  .tier {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--panel);
+    padding: 1rem;
+  }
+  .tier h3 { color: var(--ink); }
+  .tier ul { margin: 0; padding-left: 1.1rem; font-size: 0.9rem; }
+  .tier .port {
+    display: inline-block;
+    margin-top: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: Consolas, "Courier New", monospace;
+  }
+  .arrow {
+    align-self: center;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .arrow::before { content: "\2192"; display: block; font-size: 1.4rem; color: var(--accent); }
+  .diagram-caption { margin-top: 0.75rem; font-size: 0.85rem; color: var(--muted); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--panel); font-weight: 600; color: var(--ink); }
+  td.mono { font-family: Consolas, "Courier New", monospace; font-size: 0.85rem; }
+
+  /* Tech stack cards */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 1rem;
+  }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1rem 1.1rem;
+  }
+  .card .label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+  }
+  .card ul { margin: 0; padding-left: 1.1rem; font-size: 0.92rem; }
+
+  /* Data flow steps */
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+  .steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0.7rem 0.7rem 0.7rem 3rem;
+    border-left: 2px solid var(--line);
+    margin-left: 0.9rem;
+    font-size: 0.95rem;
+  }
+  .steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: -0.95rem;
+    top: 0.55rem;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Status badges */
+  .badge {
+    display: inline-block;
+    font-size: 0.75rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .badge.ok { background: var(--green); }
+  .badge.warn { background: var(--yellow); }
+  .badge.bad { background: var(--red); }
+
+  .note-list li { margin-bottom: 0.4rem; font-size: 0.93rem; }
+
+  @media (max-width: 860px) {
+    .diagram { grid-template-columns: 1fr; }
+    .arrow::before { content: "\2193"; }
+  }
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>Factory Inventory Management System</h1>
+  <p>Architecture overview: system components, technology stack, and how data moves from the mock JSON files to the dashboard. Full-stack demo with a Vue 3 frontend, a FastAPI backend, and in-memory data (no database).</p>
+</header>
+
+<main>
+
+  <!-- 1. Architecture -->
+  <section id="architecture">
+    <h2>1. System Architecture</h2>
+    <div class="diagram">
+      <div class="tier">
+        <h3>Browser</h3>
+        <ul>
+          <li>Vue 3 single-page app</li>
+          <li>Vue Router (history mode)</li>
+          <li>Built-in i18n (en, ja)</li>
+        </ul>
+        <span class="port">http://localhost:3000</span>
+      </div>
+      <div class="arrow">HTTP JSON<br>axios</div>
+      <div class="tier">
+        <h3>API Layer</h3>
+        <ul>
+          <li><code>client/src/api.js</code> wrapper</li>
+          <li>Query-param filters</li>
+          <li>CORS enabled (all origins)</li>
+        </ul>
+        <span class="port">http://localhost:8001/api</span>
+      </div>
+      <div class="arrow">Python calls</div>
+      <div class="tier">
+        <h3>FastAPI Backend</h3>
+        <ul>
+          <li><code>server/main.py</code> routes</li>
+          <li>Pydantic response models</li>
+          <li>In-memory filtering</li>
+        </ul>
+        <span class="port">uvicorn, port 8001</span>
+      </div>
+      <div class="arrow">loads at startup</div>
+      <div class="tier">
+        <h3>Data Layer</h3>
+        <ul>
+          <li><code>server/mock_data.py</code> loader</li>
+          <li>JSON files in <code>server/data/</code></li>
+          <li>No database</li>
+        </ul>
+        <span class="port">read-only, in memory</span>
+      </div>
+    </div>
+    <p class="diagram-caption">The browser never reads data files directly. Every request goes through the API, and the API filters in-memory copies of the JSON data.</p>
+  </section>
+
+  <!-- 2. Tech stack -->
+  <section id="tech-stack">
+    <h2>2. Technology Stack</h2>
+    <div class="stack-grid">
+      <div class="card">
+        <div class="label">Frontend</div>
+        <ul>
+          <li>Vue 3 (Composition API)</li>
+          <li>Vue Router 4</li>
+          <li>Axios for HTTP</li>
+          <li>Vite 8 dev server and build</li>
+          <li>Custom SVG charts, CSS Grid layouts</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label">Backend</div>
+        <ul>
+          <li>Python 3.11+</li>
+          <li>FastAPI</li>
+          <li>Pydantic 2 models</li>
+          <li>Uvicorn ASGI server</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label">Data</div>
+        <ul>
+          <li>JSON files (7 datasets)</li>
+          <li>Loaded once at startup</li>
+          <li>Changes reset on restart</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="label">Tooling</div>
+        <ul>
+          <li>uv for Python dependencies</li>
+          <li>npm for Node dependencies</li>
+          <li>pytest, httpx for backend tests</li>
+          <li>Playwright MCP for browser tests</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Data flow -->
+  <section id="data-flow">
+    <h2>3. Data Flow</h2>
+    <ol class="steps">
+      <li><strong>User changes a filter.</strong> The filter bar (<code>FilterBar.vue</code>) updates shared state in the <code>useFilters</code> composable: time period, warehouse, category, and order status.</li>
+      <li><strong>View reloads data.</strong> The active view (for example <code>Dashboard.vue</code> or <code>Orders.vue</code>) calls a method in <code>api.js</code> with the current filters.</li>
+      <li><strong>Request is built.</strong> <code>api.js</code> drops filters set to <code>all</code> and sends the rest as query parameters, for example <code>GET /api/orders?warehouse=...&amp;month=Q1-2025</code>.</li>
+      <li><strong>Backend filters in memory.</strong> The route in <code>main.py</code> runs <code>apply_filters()</code> and <code>filter_by_month()</code> on copies of the loaded lists. Quarters map to months through <code>QUARTER_MAP</code>.</li>
+      <li><strong>Response is validated.</strong> FastAPI checks the result against a Pydantic <code>response_model</code> and returns JSON.</li>
+      <li><strong>View derives state.</strong> Raw results sit in <code>ref()</code> values. Totals, charts, and tables come from <code>computed()</code> properties, so the UI updates when the filters change.</li>
+    </ol>
+  </section>
+
+  <!-- 4. Endpoints -->
+  <section id="endpoints">
+    <h2>4. API Endpoints</h2>
+    <table>
+      <thead>
+        <tr><th>Method and path</th><th>Filters</th><th>Used by</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">GET /api/inventory</td><td>warehouse, category</td><td>Inventory, Dashboard, Backlog, Demand</td></tr>
+        <tr><td class="mono">GET /api/inventory/{item_id}</td><td>none</td><td>Detail views</td></tr>
+        <tr><td class="mono">GET /api/orders</td><td>warehouse, category, status, month</td><td>Orders, Dashboard, Spending</td></tr>
+        <tr><td class="mono">GET /api/orders/{order_id}</td><td>none</td><td>Detail views</td></tr>
+        <tr><td class="mono">GET /api/dashboard/summary</td><td>warehouse, category, status, month</td><td>Dashboard</td></tr>
+        <tr><td class="mono">GET /api/demand</td><td>none</td><td>Demand</td></tr>
+        <tr><td class="mono">GET /api/backlog</td><td>none (adds <code>has_purchase_order</code>)</td><td>Backlog, Dashboard</td></tr>
+        <tr><td class="mono">GET /api/spending/summary</td><td>none</td><td>Spending</td></tr>
+        <tr><td class="mono">GET /api/spending/monthly</td><td>none</td><td>Spending</td></tr>
+        <tr><td class="mono">GET /api/spending/categories</td><td>none</td><td>Spending</td></tr>
+        <tr><td class="mono">GET /api/spending/transactions</td><td>none</td><td>Spending</td></tr>
+        <tr><td class="mono">GET /api/reports/quarterly</td><td>none (computed)</td><td>Reports</td></tr>
+        <tr><td class="mono">GET /api/reports/monthly-trends</td><td>none (computed)</td><td>Reports</td></tr>
+        <tr><td class="mono">GET /api/tasks</td><td>none</td><td>Tasks modal</td></tr>
+        <tr><td class="mono">POST /api/tasks</td><td>none (creates, returns 201)</td><td>Tasks modal</td></tr>
+        <tr><td class="mono">PATCH /api/tasks/{task_id}</td><td>none (toggles status)</td><td>Tasks modal</td></tr>
+        <tr><td class="mono">DELETE /api/tasks/{task_id}</td><td>none</td><td>Tasks modal</td></tr>
+        <tr><td class="mono">POST /api/purchase-orders</td><td>none (creates, returns 201)</td><td>Dashboard, PO modal</td></tr>
+        <tr><td class="mono">GET /api/purchase-orders/{backlog_item_id}</td><td>none</td><td>Dashboard, PO modal</td></tr>
+        <tr><td class="mono">GET /api/restocking/recommendations</td><td>budget (required), warehouse</td><td>Restocking</td></tr>
+        <tr><td class="mono">POST /api/restocking/orders</td><td>none (one order per warehouse, returns 201)</td><td>Restocking</td></tr>
+        <tr><td class="mono">GET /api/restocking/orders</td><td>warehouse</td><td>Orders (Submitted Orders)</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 5. Data files -->
+  <section id="data">
+    <h2>5. Data Sources</h2>
+    <table>
+      <thead>
+        <tr><th>File</th><th>Loaded as</th><th>Feeds</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">data/inventory.json</td><td class="mono">inventory_items</td><td>Inventory, Dashboard, Backlog, Demand</td></tr>
+        <tr><td class="mono">data/orders.json</td><td class="mono">orders</td><td>Orders, Dashboard, Spending, Reports</td></tr>
+        <tr><td class="mono">data/demand_forecasts.json</td><td class="mono">demand_forecasts</td><td>Demand</td></tr>
+        <tr><td class="mono">data/backlog_items.json</td><td class="mono">backlog_items</td><td>Backlog, Dashboard</td></tr>
+        <tr><td class="mono">data/purchase_orders.json</td><td class="mono">purchase_orders</td><td>Backlog status flag</td></tr>
+        <tr><td class="mono">data/spending.json</td><td class="mono">spending_summary, monthly_spending, category_spending</td><td>Spending</td></tr>
+        <tr><td class="mono">data/transactions.json</td><td class="mono">recent_transactions</td><td>Spending</td></tr>
+      </tbody>
+    </table>
+    <p>The data is sample data from September 2025. Filtering by month works only on orders, because inventory records have no date dimension.</p>
+  </section>
+
+  <!-- 6. Notes -->
+  <section id="notes">
+    <h2>6. Observations From the Code</h2>
+    <p>These are things I noticed while reading the source. They are not errors in the running app, but they are worth knowing about.</p>
+    <ul class="note-list">
+      <li><span class="badge ok">Note</span> Tasks and purchase orders are stored in memory and reset when the backend restarts. The JSON files are never written.</li>
+      <li><span class="badge ok">Note</span> CORS allows all origins, and there is no authentication. This setup is for local development only.</li>
+      <li><span class="badge ok">Note</span> Quarter logic is duplicated: <code>QUARTER_MAP</code> is used for filtering, and the <code>/api/reports/quarterly</code> route uses separate <code>if</code> chains for the same mapping.</li>
+    </ul>
+  </section>
+
+</main>
+
+</body>
+</html>
